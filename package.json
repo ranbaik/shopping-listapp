@@ -1,0 +1,11 @@
+{
+  "name": "shopping-list-test",
+  "version": "1.0.0",
+  "description": "Shopping list app automated testing",
+  "scripts": {
+    "test": "node test-shopping-list.js"
+  },
+  "devDependencies": {
+    "playwright": "^1.48.0"
+  }
+}

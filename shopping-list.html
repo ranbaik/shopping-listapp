@@ -1,0 +1,382 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>쇼핑 리스트</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+
+        .container {
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            width: 100%;
+            max-width: 500px;
+            padding: 30px;
+        }
+
+        h1 {
+            color: #333;
+            text-align: center;
+            margin-bottom: 30px;
+            font-size: 32px;
+        }
+
+        .input-container {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 30px;
+        }
+
+        #itemInput {
+            flex: 1;
+            padding: 15px;
+            border: 2px solid #e0e0e0;
+            border-radius: 10px;
+            font-size: 16px;
+            transition: border-color 0.3s;
+        }
+
+        #itemInput:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        #addBtn {
+            padding: 15px 30px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            border-radius: 10px;
+            font-size: 16px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+
+        #addBtn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
+        }
+
+        #addBtn:active {
+            transform: translateY(0);
+        }
+
+        .shopping-list {
+            list-style: none;
+        }
+
+        .shopping-item {
+            background: #f8f9fa;
+            padding: 15px;
+            margin-bottom: 10px;
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            transition: all 0.3s;
+            animation: slideIn 0.3s ease-out;
+        }
+
+        @keyframes slideIn {
+            from {
+                opacity: 0;
+                transform: translateX(-20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateX(0);
+            }
+        }
+
+        .shopping-item:hover {
+            background: #e9ecef;
+            transform: translateX(5px);
+        }
+
+        .shopping-item.checked {
+            opacity: 0.6;
+        }
+
+        .shopping-item.checked .item-text {
+            text-decoration: line-through;
+            color: #999;
+        }
+
+        .checkbox {
+            width: 24px;
+            height: 24px;
+            cursor: pointer;
+            accent-color: #667eea;
+        }
+
+        .item-text {
+            flex: 1;
+            font-size: 16px;
+            color: #333;
+            word-break: break-word;
+        }
+
+        .delete-btn {
+            background: #ff4757;
+            color: white;
+            border: none;
+            padding: 8px 16px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 14px;
+            transition: all 0.2s;
+        }
+
+        .delete-btn:hover {
+            background: #ff3838;
+            transform: scale(1.05);
+        }
+
+        .empty-message {
+            text-align: center;
+            color: #999;
+            padding: 40px 20px;
+            font-size: 18px;
+        }
+
+        .stats {
+            margin-top: 20px;
+            padding-top: 20px;
+            border-top: 2px solid #e0e0e0;
+            display: flex;
+            justify-content: space-around;
+            text-align: center;
+        }
+
+        .stat-item {
+            flex: 1;
+        }
+
+        .stat-number {
+            font-size: 24px;
+            font-weight: bold;
+            color: #667eea;
+        }
+
+        .stat-label {
+            font-size: 14px;
+            color: #999;
+            margin-top: 5px;
+        }
+
+        .visually-hidden {
+            position: absolute;
+            width: 1px;
+            height: 1px;
+            margin: -1px;
+            padding: 0;
+            overflow: hidden;
+            clip: rect(0, 0, 0, 0);
+            white-space: nowrap;
+            border: 0;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🛒 쇼핑 리스트</h1>
+
+        <form class="input-container" role="search" aria-label="아이템 추가 폼">
+            <label for="itemInput" class="visually-hidden">쇼핑 아이템</label>
+            <input
+                type="text"
+                id="itemInput"
+                placeholder="아이템을 입력하세요..."
+                autocomplete="off"
+                aria-label="쇼핑 아이템 입력"
+            >
+            <button type="submit" id="addBtn" aria-label="아이템 추가">추가</button>
+        </form>
+
+        <ul id="shoppingList" class="shopping-list" role="list" aria-live="polite"></ul>
+
+        <div class="stats" role="status" aria-label="쇼핑 리스트 통계">
+            <div class="stat-item">
+                <div class="stat-number" id="totalItems">0</div>
+                <div class="stat-label">전체</div>
+            </div>
+            <div class="stat-item">
+                <div class="stat-number" id="checkedItems">0</div>
+                <div class="stat-label">완료</div>
+            </div>
+            <div class="stat-item">
+                <div class="stat-number" id="remainingItems">0</div>
+                <div class="stat-label">남음</div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        class ShoppingList {
+            constructor() {
+                this.items = this.loadFromStorage();
+                this.itemInput = document.getElementById('itemInput');
+                this.formElement = document.querySelector('.input-container');
+                this.listElement = document.getElementById('shoppingList');
+                this.storageKey = 'shoppingList';
+
+                this.init();
+            }
+
+            init() {
+                // Form submit event (더 나은 접근성)
+                this.formElement.addEventListener('submit', (e) => {
+                    e.preventDefault();
+                    this.addItem();
+                });
+
+                // 다른 탭/창과 동기화 (storage event)
+                window.addEventListener('storage', (e) => {
+                    if (e.key === this.storageKey) {
+                        this.items = this.loadFromStorage();
+                        this.render();
+                    }
+                });
+
+                this.render();
+            }
+
+            addItem() {
+                const text = this.itemInput.value.trim();
+
+                if (text === '') {
+                    this.itemInput.focus();
+                    return;
+                }
+
+                const item = {
+                    id: Date.now(),
+                    text: text,
+                    checked: false
+                };
+
+                this.items.push(item);
+                this.itemInput.value = '';
+                this.itemInput.focus();
+
+                this.saveToStorage();
+                this.render();
+            }
+
+            deleteItem(id) {
+                this.items = this.items.filter(item => item.id !== id);
+                this.saveToStorage();
+                this.render();
+            }
+
+            toggleCheck(id) {
+                const item = this.items.find(item => item.id === id);
+                if (item) {
+                    item.checked = !item.checked;
+                    this.saveToStorage();
+                    this.render();
+                }
+            }
+
+            saveToStorage() {
+                try {
+                    localStorage.setItem(this.storageKey, JSON.stringify(this.items));
+                } catch (error) {
+                    // localStorage가 비활성화되었거나 용량 초과
+                    console.error('localStorage 저장 실패:', error);
+                    alert('데이터 저장에 실패했습니다. 브라우저 설정을 확인해주세요.');
+                }
+            }
+
+            loadFromStorage() {
+                try {
+                    const data = localStorage.getItem(this.storageKey);
+                    return data ? JSON.parse(data) : [];
+                } catch (error) {
+                    // JSON 파싱 오류 또는 localStorage 접근 오류
+                    console.error('localStorage 로드 실패:', error);
+                    return [];
+                }
+            }
+
+            updateStats() {
+                const total = this.items.length;
+                const checked = this.items.filter(item => item.checked).length;
+                const remaining = total - checked;
+
+                document.getElementById('totalItems').textContent = total;
+                document.getElementById('checkedItems').textContent = checked;
+                document.getElementById('remainingItems').textContent = remaining;
+            }
+
+            render() {
+                this.listElement.innerHTML = '';
+
+                if (this.items.length === 0) {
+                    this.listElement.innerHTML = '<div class="empty-message" role="status">리스트가 비어있습니다.<br>아이템을 추가해보세요!</div>';
+                } else {
+                    this.items.forEach(item => {
+                        const li = document.createElement('li');
+                        li.className = `shopping-item ${item.checked ? 'checked' : ''}`;
+                        li.setAttribute('role', 'listitem');
+
+                        const itemLabel = `${item.text} ${item.checked ? '(완료)' : ''}`;
+
+                        li.innerHTML = `
+                            <input
+                                type="checkbox"
+                                class="checkbox"
+                                ${item.checked ? 'checked' : ''}
+                                data-id="${item.id}"
+                                aria-label="${this.escapeHtml(itemLabel)}"
+                            >
+                            <span class="item-text">${this.escapeHtml(item.text)}</span>
+                            <button
+                                class="delete-btn"
+                                data-id="${item.id}"
+                                aria-label="${this.escapeHtml(item.text)} 삭제"
+                            >삭제</button>
+                        `;
+
+                        const checkbox = li.querySelector('.checkbox');
+                        checkbox.addEventListener('change', () => this.toggleCheck(item.id));
+
+                        const deleteBtn = li.querySelector('.delete-btn');
+                        deleteBtn.addEventListener('click', () => this.deleteItem(item.id));
+
+                        this.listElement.appendChild(li);
+                    });
+                }
+
+                this.updateStats();
+            }
+
+            escapeHtml(text) {
+                const div = document.createElement('div');
+                div.textContent = text;
+                return div.innerHTML;
+            }
+        }
+
+        // 앱 시작
+        const app = new ShoppingList();
+    </script>
+</body>
+</html>
