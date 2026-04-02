@@ -232,7 +232,7 @@
     <script>
         const SUPABASE_URL = 'https://bctgnlfqqrtnlwdmktkf.supabase.co';
         const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImJjdGdubGZxcXJ0bmx3ZG1rdGtmIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzUwMjYwMTcsImV4cCI6MjA5MDYwMjAxN30.drZLNiLaPZA-ltpg5160M_gZKmsObcOuYtsPNQxGujY';
-        const supabase = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+        const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
         class ShoppingList {
             constructor() {
@@ -255,7 +255,7 @@
             }
 
             async loadItems() {
-                const { data, error } = await supabase
+                const { data, error } = await db
                     .from('shopping_items')
                     .select('*')
                     .order('created_at', { ascending: true });
@@ -270,7 +270,7 @@
             }
 
             subscribeToChanges() {
-                supabase
+                db
                     .channel('shopping_items')
                     .on('postgres_changes', { event: '*', schema: 'public', table: 'shopping_items' }, () => {
                         this.loadItems();
@@ -289,7 +289,7 @@
                 this.itemInput.value = '';
                 this.itemInput.focus();
 
-                const { error } = await supabase
+                const { error } = await db
                     .from('shopping_items')
                     .insert({ text, checked: false });
 
@@ -300,7 +300,7 @@
             }
 
             async deleteItem(id) {
-                const { error } = await supabase
+                const { error } = await db
                     .from('shopping_items')
                     .delete()
                     .eq('id', id);
@@ -315,7 +315,7 @@
                 const item = this.items.find(item => item.id === id);
                 if (!item) return;
 
-                const { error } = await supabase
+                const { error } = await db
                     .from('shopping_items')
                     .update({ checked: !item.checked })
                     .eq('id', id);
