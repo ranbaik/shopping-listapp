@@ -228,37 +228,57 @@
         </div>
     </div>
 
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script>
+        const SUPABASE_URL = 'https://bctgnlfqqrtnlwdmktkf.supabase.co';
+        const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImJjdGdubGZxcXJ0bmx3ZG1rdGtmIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzUwMjYwMTcsImV4cCI6MjA5MDYwMjAxN30.drZLNiLaPZA-ltpg5160M_gZKmsObcOuYtsPNQxGujY';
+        const supabase = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
         class ShoppingList {
             constructor() {
-                this.items = this.loadFromStorage();
+                this.items = [];
                 this.itemInput = document.getElementById('itemInput');
                 this.formElement = document.querySelector('.input-container');
                 this.listElement = document.getElementById('shoppingList');
-                this.storageKey = 'shoppingList';
 
                 this.init();
             }
 
-            init() {
-                // Form submit event (더 나은 접근성)
+            async init() {
                 this.formElement.addEventListener('submit', (e) => {
                     e.preventDefault();
                     this.addItem();
                 });
 
-                // 다른 탭/창과 동기화 (storage event)
-                window.addEventListener('storage', (e) => {
-                    if (e.key === this.storageKey) {
-                        this.items = this.loadFromStorage();
-                        this.render();
-                    }
-                });
+                await this.loadItems();
+                this.subscribeToChanges();
+            }
 
+            async loadItems() {
+                const { data, error } = await supabase
+                    .from('shopping_items')
+                    .select('*')
+                    .order('created_at', { ascending: true });
+
+                if (error) {
+                    console.error('데이터 로드 실패:', error);
+                    return;
+                }
+
+                this.items = data;
                 this.render();
             }
 
-            addItem() {
+            subscribeToChanges() {
+                supabase
+                    .channel('shopping_items')
+                    .on('postgres_changes', { event: '*', schema: 'public', table: 'shopping_items' }, () => {
+                        this.loadItems();
+                    })
+                    .subscribe();
+            }
+
+            async addItem() {
                 const text = this.itemInput.value.trim();
 
                 if (text === '') {
@@ -266,53 +286,43 @@
                     return;
                 }
 
-                const item = {
-                    id: Date.now(),
-                    text: text,
-                    checked: false
-                };
-
-                this.items.push(item);
                 this.itemInput.value = '';
                 this.itemInput.focus();
 
-                this.saveToStorage();
-                this.render();
+                const { error } = await supabase
+                    .from('shopping_items')
+                    .insert({ text, checked: false });
+
+                if (error) {
+                    console.error('아이템 추가 실패:', error);
+                    alert('아이템 추가에 실패했습니다.');
+                }
             }
 
-            deleteItem(id) {
-                this.items = this.items.filter(item => item.id !== id);
-                this.saveToStorage();
-                this.render();
+            async deleteItem(id) {
+                const { error } = await supabase
+                    .from('shopping_items')
+                    .delete()
+                    .eq('id', id);
+
+                if (error) {
+                    console.error('아이템 삭제 실패:', error);
+                    alert('아이템 삭제에 실패했습니다.');
+                }
             }
 
-            toggleCheck(id) {
+            async toggleCheck(id) {
                 const item = this.items.find(item => item.id === id);
-                if (item) {
-                    item.checked = !item.checked;
-                    this.saveToStorage();
-                    this.render();
-                }
-            }
+                if (!item) return;
 
-            saveToStorage() {
-                try {
-                    localStorage.setItem(this.storageKey, JSON.stringify(this.items));
-                } catch (error) {
-                    // localStorage가 비활성화되었거나 용량 초과
-                    console.error('localStorage 저장 실패:', error);
-                    alert('데이터 저장에 실패했습니다. 브라우저 설정을 확인해주세요.');
-                }
-            }
+                const { error } = await supabase
+                    .from('shopping_items')
+                    .update({ checked: !item.checked })
+                    .eq('id', id);
 
-            loadFromStorage() {
-                try {
-                    const data = localStorage.getItem(this.storageKey);
-                    return data ? JSON.parse(data) : [];
-                } catch (error) {
-                    // JSON 파싱 오류 또는 localStorage 접근 오류
-                    console.error('localStorage 로드 실패:', error);
-                    return [];
+                if (error) {
+                    console.error('아이템 업데이트 실패:', error);
+                    alert('아이템 업데이트에 실패했습니다.');
                 }
             }
 
